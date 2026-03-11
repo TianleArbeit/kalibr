@@ -1,5 +1,6 @@
 FROM osrf/ros:noetic-desktop-full
 
+ARG CATKIN_JOBS=2
 
 # Dependencies we use, catkin tools is very good build system
 # https://github.com/ethz-asl/kalibr/wiki/installation
@@ -22,14 +23,17 @@ RUN mkdir -p $WORKSPACE/src && \
 	cd $WORKSPACE && \
 	catkin init && \
 	catkin config --extend /opt/ros/noetic && \
-	catkin config --cmake-args -DCMAKE_BUILD_TYPE=Release
+	catkin config --cmake-args \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_C_FLAGS_RELEASE=-O1 \
+		-DCMAKE_CXX_FLAGS_RELEASE=-O1
 
 ADD . $WORKSPACE/src/kalibr
 # RUN cd $WORKSPACE/src &&\
 # 	git clone https://github.com/ori-drs/kalibr.git
 
 RUN	cd $WORKSPACE &&\
-	catkin build -j$(nproc)
+	catkin build -p1 -j${CATKIN_JOBS} --no-status
 
 
 # When a user runs a command we will run this code before theirs
@@ -39,7 +43,6 @@ ENTRYPOINT export KALIBR_MANUAL_FOCAL_LENGTH_INIT=1 && \
 	# /bin/bash -c "source \"$WORKSPACE/devel/setup.bash\"" && \ 
 	cd $WORKSPACE && \
 	/bin/bash
-
 
 
 

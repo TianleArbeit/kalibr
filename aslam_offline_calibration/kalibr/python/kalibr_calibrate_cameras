@@ -76,7 +76,16 @@ def parseArgs():
         tagCols: 6
         tagRows: 6
         tagSize: 0.088  #m
-        tagSpacing: 0.3 #percent of tagSize"""
+        tagSpacing: 0.3 #percent of tagSize
+
+    example charuco.yaml:
+        target_type: 'charuco'
+        squaresX: 14
+        squaresY: 10
+        squareLength: 0.02   #m
+        markerLength: 0.015  #m
+        dictionary: 'DICT_5X5_1000'
+        minCorners: 12"""
             
     parser = KalibrArgParser(description='Calibrate the intrinsics and extrinsics of a camera system with non-shared overlapping field of view.', usage=usage)
     parser.add_argument('--models', nargs='+', dest='models', help='The camera model {0} to estimate'.format(list(cameraModels.keys())), required=True)
@@ -176,6 +185,7 @@ def main():
                 
             #extract the targets
             multithreading = not (parsed.verbose or parsed.showextraction)
+            multithreading = multithreading and getattr(cam.ctarget.detector, "supports_multithreading", True)
             observations = kc.extractCornersFromDataset(cam.dataset, cam.ctarget.detector, 
                                                         multithreading=multithreading, clearImages=False,
                                                         noTransformation=True)

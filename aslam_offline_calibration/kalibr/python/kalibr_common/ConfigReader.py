@@ -538,7 +538,8 @@ class CalibrationTargetParameters(ParametersBase):
     def checkTargetType(self, target_type):
         targetTypes = ['aprilgrid', 
                        'checkerboard',
-                       'circlegrid']
+                       'circlegrid',
+                       'charuco']
         
         if target_type not in targetTypes:
             self.raiseError('Unknown calibration target type. Supported types: {0}. )'.format(targetTypes) )
@@ -552,6 +553,7 @@ class CalibrationTargetParameters(ParametersBase):
     def getTargetParams(self):
         #read target specidic data
         targetType = self.getTargetType()
+        errList = list()
         
         if targetType == 'checkerboard':
             try:
@@ -624,7 +626,45 @@ class CalibrationTargetParameters(ParametersBase):
                             'tagSize': tagSize,
                             'tagSpacing': tagSpacing,
                             'targetType': targetType}
-            
+
+        elif targetType == 'charuco':
+            try:
+                squaresX = self.data["squaresX"]
+                squaresY = self.data["squaresY"]
+                squareLength = self.data["squareLength"]
+                markerLength = self.data["markerLength"]
+            except KeyError as e:
+                self.raiseError("Calibration target configuration in {0} is missing the field: {1}".format(self.yamlFile, str(e)) )
+
+            dictionary = self.data["dictionary"] if "dictionary" in self.data else "DICT_5X5_1000"
+            minCorners = self.data["minCorners"] if "minCorners" in self.data else max(4, max(squaresX - 1, squaresY - 1) + 1)
+
+            if not isinstance(squaresX, int) or squaresX < 2:
+                errList.append("invalid squaresX (int>=2)")
+            if not isinstance(squaresY, int) or squaresY < 2:
+                errList.append("invalid squaresY (int>=2)")
+            if not isinstance(squareLength, float) or squareLength <= 0.0:
+                errList.append("invalid squareLength (float)")
+            if not isinstance(markerLength, float) or markerLength <= 0.0:
+                errList.append("invalid markerLength (float)")
+            if isinstance(squareLength, float) and isinstance(markerLength, float) and markerLength >= squareLength:
+                errList.append("markerLength must be smaller than squareLength")
+            if not isinstance(dictionary, str) and not isinstance(dictionary, int):
+                errList.append("invalid dictionary (string or int)")
+            if not isinstance(minCorners, int) or minCorners < 4:
+                errList.append("invalid minCorners (int>=4)")
+
+            targetParams = {'squaresX': squaresX,
+                            'squaresY': squaresY,
+                            'squareLength': squareLength,
+                            'markerLength': markerLength,
+                            'dictionary': dictionary,
+                            'minCorners': minCorners,
+                            'targetType': targetType}
+
+        if len(errList) > 0:
+            self.raiseError("Invalid calibration target configuration in {0}: {1}".format(self.yamlFile, errList))
+
         return targetParams
         
     ###################################################
@@ -650,6 +690,14 @@ class CalibrationTargetParameters(ParametersBase):
             print("    Cols: {0}".format(targetParams['tagCols']), file=dest)
             print("    Size: {0} [m]".format(targetParams['tagSize']), file=dest)
             print("    Spacing {0} [m]".format( targetParams['tagSize']*targetParams['tagSpacing'] ), file=dest)
+        elif targetType == 'charuco':
+            print("  Squares:", file=dest)
+            print("    X: {0}".format(targetParams['squaresX']), file=dest)
+            print("    Y: {0}".format(targetParams['squaresY']), file=dest)
+            print("    Square length: {0} [m]".format(targetParams['squareLength']), file=dest)
+            print("    Marker length: {0} [m]".format(targetParams['markerLength']), file=dest)
+            print("    Dictionary: {0}".format(targetParams['dictionary']), file=dest)
+            print("    Min corners: {0}".format(targetParams['minCorners']), file=dest)
 
 
         

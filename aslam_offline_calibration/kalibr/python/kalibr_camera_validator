@@ -51,6 +51,9 @@ class CalibrationTargetDetector(object):
                                                             targetParams['tagCols'], 
                                                             targetParams['tagSize'], 
                                                             targetParams['tagSpacing'])
+        elif( targetType == 'charuco' ):
+            self.detector = kc.CharucoGridDetector(camera.geometry, targetParams, showCorners=False)
+            return
         else:
             raise RuntimeError( "Unknown calibration target." )
         

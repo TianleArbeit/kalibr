@@ -62,6 +62,7 @@ class IccCamera():
         #extract corners
         self.setupCalibrationTarget( targetConfig, showExtraction=showCorners, showReproj=showReproj, imageStepping=showOneStep )
         multithreading = not (showCorners or showReproj or showOneStep)
+        multithreading = multithreading and getattr(self.detector, "supports_multithreading", True)
         self.targetObservations = kc.extractCornersFromDataset(self.dataset, self.detector, multithreading=multithreading)
         
         #an estimate of the gravity in the world coordinate frame  
@@ -104,6 +105,15 @@ class IccCamera():
                                                             targetParams['tagSize'], 
                                                             targetParams['tagSpacing'], 
                                                             options)
+        elif targetType == 'charuco':
+            self.detector = kc.CharucoGridDetector(
+                self.camera.geometry,
+                targetParams,
+                showCorners=showExtraction,
+                showReproj=showReproj,
+                showOneStep=imageStepping,
+            )
+            return
         else:
             raise RuntimeError( "Unknown calibration target." )
                           

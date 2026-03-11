@@ -116,15 +116,27 @@ class TargetDetector(object):
                                                                  targetParams['tagSize'], 
                                                                  targetParams['tagSpacing'], 
                                                                  options)
+        elif targetType == 'charuco':
+            # Charuco is detected via OpenCV aruco; represent the board as a checkerboard
+            # target so existing calibration/optimization code can be reused unchanged.
+            self.detector = kc.CharucoGridDetector(
+                cameraGeometry,
+                targetParams,
+                showCorners=showCorners,
+                showReproj=showReproj,
+                showOneStep=showOneStep,
+            )
+            self.grid = self.detector.target()
         else:
-            RuntimeError('Unknown calibration target type!')
+            raise RuntimeError('Unknown calibration target type!')
 
-        options = acv.GridDetectorOptions() 
-        options.imageStepping = showOneStep
-        options.plotCornerReprojection = showReproj
-        options.filterCornerOutliers = False
-        
-        self.detector = acv.GridDetector(cameraGeometry, self.grid, options)
+        if targetType != 'charuco':
+            options = acv.GridDetectorOptions() 
+            options.imageStepping = showOneStep
+            options.plotCornerReprojection = showReproj
+            options.filterCornerOutliers = False
+            
+            self.detector = acv.GridDetector(cameraGeometry, self.grid, options)
 
 class CalibrationTarget(object):
     def __init__(self, target, estimateLandmarks=False):
@@ -285,4 +297,3 @@ class CameraCalibration(object):
         else:
             sm.logDebug("The estimator did not accept this batch")
         return success
-
